@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4" style="max-width: 640px;">
+    <div class="card card-earthy shadow-sm p-4 p-md-5" style="border-radius: 16px;">
+        <h2 class="fw-bold mb-2" style="color: var(--color-forest); letter-spacing: -0.03em;">Become a Service Provider</h2>
+        <p class="text-muted small mb-4">Join homey's network of trusted professionals. Fill in your details below and our team will review your application.</p>
+
+        {% if submitted %}
+        <div class="alert py-3" style="border-radius: 10px; background: #D4EDDA; border-color: #C3E6CB; color: #155724;">
+            ✅ Your application has been submitted! We'll review it and get back to you soon.
+        </div>
+        {% else %}
+        <form method="POST" action="/become-provider">
+            <div class="mb-3">
+                <label class="form-label fw-semibold small text-secondary">Full Name</label>
+                <input type="text" name="name" class="form-control" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">Email</label>
+                    <input type="email" name="email" class="form-control" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small text-secondary">Phone</label>
+                    <input type="tel" name="phone" class="form-control" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold small text-secondary">Business Name</label>
+                <input type="text" name="business_name" class="form-control" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold small text-secondary">Services You Offer</label>
+                <input type="text" name="services_offered" class="form-control" placeholder="e.g. Plumbing, Painting, Electrician" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold small text-secondary">Business Address</label>
+                <textarea name="address" class="form-control" rows="3" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-forest w-100 fw-bold py-2">Submit Application</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

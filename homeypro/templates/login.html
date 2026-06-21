@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card card-earthy border-0 shadow-sm" style="border-radius: 16px;">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <a class="brand-logo-text text-decoration-none" href="/">homey.</a>
+                        <p class="text-muted small mt-2 mb-0">Sign in to manage your services</p>
+                    </div>
+
+                    {% if error %}
+                    <div class="alert py-2 small" style="border-radius: 8px; background-color: #F5EDD6; border-color: #E3DDC0; color: var(--color-forest);">
+                        {{ error|safe }}
+                    </div>
+                    {% endif %}
+
+                    {% if otp_step %}
+                    {# ----- Step 2: Enter OTP ----- #}
+                    <form method="POST" action="/verify-otp">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">Phone Number</label>
+                            <input type="tel" name="phone" class="form-control form-control-lg" value="{{ phone }}" readonly style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); opacity: 0.7;">
+                        </div>
+                        {% if dev_otp %}
+                        <div class="small mb-3 p-2 rounded text-center" style="background: #E8F0E0; color: var(--color-forest);">Dev OTP: <strong>{{ dev_otp }}</strong></div>
+                        {% endif %}
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">Enter OTP</label>
+                            <input type="text" name="otp" class="form-control form-control-lg text-center" placeholder="000000" maxlength="6" inputmode="numeric" pattern="[0-9]*" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 24px; letter-spacing: 8px;" required autocomplete="off" oninput="toggleVerifyBtn(this)">
+                        </div>
+                        <button type="submit" id="verifyBtn" class="btn btn-forest w-100 py-2 fw-bold" disabled>Verify</button>
+                    </form>
+                    <p class="text-center mt-3 mb-0">
+                        <a href="/login" class="small text-decoration-none" style="color: var(--color-warm-green);">Change phone number</a>
+                    </p>
+                    {% else %}
+                    {# ----- Step 1: Enter Phone ----- #}
+                    <form method="POST" action="/login" id="loginForm">
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">Phone Number</label>
+                            <div class="position-relative">
+                                <span class="position-absolute top-50 translate-middle-y fw-bold" style="left: 16px; color: var(--color-forest); font-size: 17px; z-index: 2; pointer-events: none;">+91 -</span>
+                                <input type="tel" name="phone" id="phoneInput" class="form-control form-control-lg" placeholder="" inputmode="numeric" pattern="[0-9]*" maxlength="10" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); padding-left: 60px; padding-right: 40px;" required value="{{ phone }}" oninput="validatePhone(this)">
+                                <span id="phoneTick" class="position-absolute top-50 translate-middle-y d-none" style="right: 14px; color: #28a745; font-size: 20px; line-height: 1;">✓</span>
+                            </div>
+                        </div>
+                        <button type="submit" id="continueBtn" class="btn btn-forest w-100 py-2 fw-bold" disabled>Continue</button>
+                    </form>
+                    {% endif %}
+
+                    <div class="text-center mt-4 mb-3">
+                        <span class="text-muted small">Don't have an account?</span>
+                        <a href="/register" class="fw-bold small text-decoration-none ms-1" style="color: var(--color-warm-green);">Register</a>
+                    </div>
+                    <div class="position-relative my-3">
+                        <hr>
+                        <span class="position-absolute top-50 start-50 translate-middle px-2 small text-muted" style="background: var(--color-white);">or</span>
+                    </div>
+                    <div class="d-flex justify-content-center">
+                        <div id="g_id_onload"
+                            data-client_id="YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
+                            data-context="signin"
+                            data-ux_mode="popup"
+                            data-callback="handleGoogleCredential"
+                            data-auto_prompt="false">
+                        </div>
+                        <div class="g_id_signin"
+                            data-type="standard"
+                            data-shape="pill"
+                            data-theme="outline"
+                            data-text="signin_with"
+                            data-size="large"
+                            data-logo_alignment="left">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function handleGoogleCredential(response) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/auth/google';
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'credential';
+    input.value = response.credential;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function validatePhone(input) {
+    const val = input.value.replace(/\D/g, '');
+    input.value = val;
+    const tick = document.getElementById('phoneTick');
+    const btn = document.getElementById('continueBtn');
+    const valid = val.length === 10;
+    if (tick) tick.classList.toggle('d-none', !valid);
+    if (btn) btn.disabled = !valid;
+}
+
+function toggleVerifyBtn(input) {
+    const val = input.value.replace(/\D/g, '');
+    input.value = val;
+    const btn = document.getElementById('verifyBtn');
+    if (btn) btn.disabled = val.length < 6;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    validatePhone(document.getElementById('phoneInput'));
+    toggleVerifyBtn(document.querySelector('input[name="otp"]'));
+});
+</script>
+{% endblock %}

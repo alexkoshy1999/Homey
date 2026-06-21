@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <a href="/user-requests" class="back-link text-decoration-none fw-bold mb-3 d-inline-block" style="color: var(--color-warm-green); font-size: 14px;">← Back to Requests</a>
+
+    <div class="card card-earthy shadow-sm p-4 p-md-5" style="border-radius: 16px;">
+        <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <span class="text-uppercase fw-bold text-muted d-block mb-1" style="font-size: 10px; letter-spacing: 0.05em;">ID: #{{ req.id }}</span>
+                <h2 class="fw-bold mb-1" style="color: var(--color-forest); letter-spacing: -0.03em;">{{ req.category }}</h2>
+            </div>
+            {% if req.status == 'In Progress' %}
+                <span class="badge border px-3 py-1.5" style="background-color: var(--color-sage-light); border-color: var(--color-sage-mid) !important; border-radius: 20px; font-weight: 600; font-size: 11px; color: var(--color-forest);">{{ req.status }}</span>
+            {% else %}
+                <span class="badge border px-3 py-1.5" style="background-color: #F5EDD6; border-color: #E3DDC0 !important; border-radius: 20px; font-weight: 600; font-size: 11px; color: var(--color-forest);">{{ req.status }}</span>
+            {% endif %}
+        </div>
+
+        <p style="font-size: 15px; color: var(--color-forest); line-height: 1.6;">{{ req.title }}</p>
+
+        {% if req.attachments %}
+        <div class="d-flex flex-wrap gap-3 mt-3 mb-3">
+            {% for url in req.attachments.split(',') %}
+            {% if url.endswith(('.mp4','.webm','.ogg','.mov','.avi')) %}
+            <a href="{{ url }}" target="_blank" style="width:80px;height:80px;border-radius:10px;overflow:hidden;border:1px solid var(--border-light);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--color-forest);font-size:28px;background:var(--color-sage-light);">▶</a>
+            {% else %}
+            <a href="{{ url }}" target="_blank"><img src="{{ url }}" alt="attachment" loading="lazy" style="width:80px;height:80px;border-radius:10px;object-fit:cover;border:1px solid var(--border-light);"></a>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="row g-3 mt-2">
+            <div class="col-sm-6">
+                <div class="p-3 rounded-3" style="background-color: var(--color-sage-light);">
+                    <span class="d-block text-muted small fw-semibold">Date</span>
+                    <span class="fw-bold" style="color: var(--color-forest);">{{ req.date }}</span>
+                </div>
+            </div>
+            <div class="col-sm-6">
+                <div class="p-3 rounded-3" style="background-color: var(--color-sage-light);">
+                    <span class="d-block text-muted small fw-semibold">Time</span>
+                    <span class="fw-bold" style="color: var(--color-forest);">{{ req.time }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <div class="d-flex align-items-center justify-content-between mb-5 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h1 class="fw-bold mb-1 text-dark" style="font-size: clamp(1.3rem, 5vw, 2.5rem); letter-spacing: -0.04em;">Track Your Bookings</h1>
+            <p class="text-muted small mb-0">Monitor live status updates for requests raised by you.</p>
+        </div>
+        <span class="badge border bg-white text-dark p-2 flex-shrink-0" style="border-radius: 6px; font-weight: 600;">
+            Active Tasks: {{ requests|length }}
+        </span>
+    </div>
+
+    <div class="row g-4">
+        {% if requests %}
+            {% for req in requests %}
+            <div class="col-12 col-lg-6">
+                <div class="card request-card card-earthy shadow-sm">
+                    
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <span class="text-uppercase fw-bold text-muted d-block mb-1" style="font-size: 11px; letter-spacing: 0.03em;">ID: #{{ req.id }}</span>
+                            <h4 class="request-category fw-bold text-dark mb-0" style="font-size: 20px; letter-spacing: -0.02em;">{{ req.category }}</h4>
+                        </div>
+                        
+                        {% if req.status == 'In Progress' %}
+                            <span class="badge border text-dark px-3 py-2" style="background-color: var(--color-sage-light); border-color: var(--color-sage-mid) !important; border-radius: 20px; font-weight: 600; font-size: 12px;">{{ req.status }}</span>
+                        {% else %}
+                            <span class="badge border text-dark px-3 py-2" style="background-color: #F5EDD6; border-color: #E3DDC0 !important; border-radius: 20px; font-weight: 600; font-size: 12px;">{{ req.status }}</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="request-title text-secondary mb-4" style="line-height: 1.6; font-size: 14px;">
+                        {{ req.title }}
+                    </p>
+
+                    {% if req.attachments %}
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        {% for url in req.attachments.split(',') %}
+                        {% if url.endswith(('.mp4','.webm','.ogg','.mov','.avi')) %}
+                        <a href="{{ url }}" target="_blank" style="width:60px;height:60px;border-radius:8px;overflow:hidden;border:1px solid var(--border-light);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--color-forest);font-size:20px;background:var(--color-sage-light);">▶</a>
+                        {% else %}
+                        <a href="{{ url }}" target="_blank"><img src="{{ url }}" alt="attachment" loading="lazy" style="width:60px;height:60px;border-radius:8px;object-fit:cover;border:1px solid var(--border-light);"></a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="request-meta pt-3 border-top d-flex align-items-center justify-content-between text-muted">
+                        <div class="d-flex gap-3">
+                            <span>📅 <strong>{{ req.date }}</strong></span>
+                            <span>⏰ <strong>{{ req.time }}</strong></span>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <a href="/request/{{ req.id }}" class="fw-bold text-decoration-none" style="color: var(--color-warm-green); font-size: 13px;">View →</a>
+                            <button class="btn btn-sm p-0 border-0 fw-bold text-decoration-none delete-request-btn" data-id="{{ req.id }}" style="color: #c0392b; background: none; font-size: 13px;">Delete</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center py-5">
+                <span class="fs-1 d-block mb-2">📋</span>
+                <p class="text-muted mb-0">You haven't requested any services yet.</p>
+                <a href="/" class="btn btn-sm btn-forest rounded-pill px-4 py-2 mt-3 fw-bold">Book a Service Now</a>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.delete-request-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = this.dataset.id;
+            if (confirm('Are you sure you want to delete request #' + id + '?')) {
+                fetch('/api/requests/' + id, { method: 'DELETE' })
+                    .then(res => {
+                        if (!res.ok) throw new Error('Delete failed');
+                        location.reload();
+                    })
+                    .catch(err => alert('Failed to delete: ' + err.message));
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

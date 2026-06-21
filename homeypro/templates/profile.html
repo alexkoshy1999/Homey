@@ -1,0 +1,638 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <h1 class="fw-bold mb-4" style="font-size: clamp(1.3rem, 5vw, 2rem); letter-spacing: -0.04em;">My Profile</h1>
+
+    <div class="row g-4">
+        <!-- Left Sidebar: Photo + Password -->
+        <div class="col-12 col-md-4">
+            <!-- Photo Card -->
+            <div class="card card-earthy p-4 shadow-sm text-center mb-4">
+                <div class="position-relative d-inline-block mx-auto mb-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center overflow-hidden" style="width: 120px; height: 120px; background-color: var(--color-sage-light); border: 2px solid var(--color-sage-mid);">
+                        {% if user_obj.profile_pic %}
+                            <img src="{{ user_obj.profile_pic }}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            <span style="font-size: 42px; color: var(--color-warm-green);">{{ user_obj.name[0] | upper }}</span>
+                        {% endif %}
+                    </div>
+                    <button id="picEditBtn" class="btn btn-sm rounded-circle position-absolute bottom-0 end-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: var(--color-white); border: 2px solid var(--color-sage-mid); color: var(--color-warm-green);" title="Change Photo">✏️</button>
+                </div>
+                <form id="picUploadForm" enctype="multipart/form-data" class="d-none">
+                    <input type="file" name="profile_pic" accept="image/png,image/jpeg,image/gif,image/webp" id="picInput">
+                </form>
+                <div id="picUploadMsg" class="small mt-2 d-none"></div>
+
+                <!-- Pencil icon inline name editing -->
+                <div class="mb-2">
+                    <h5 class="fw-bold mb-0 d-inline" id="profileNameDisplay">{{ user_obj.name }}</h5>
+                    <button id="nameEditBtn" class="btn btn-sm p-0 ms-1 border-0" style="background: none; color: var(--color-warm-green); cursor: pointer;" title="Edit Name">✏️</button>
+                </div>
+                <div id="nameEditContainer" class="d-none mb-2">
+                    <input type="text" id="profileNameInput" class="form-control form-control-sm text-center" value="{{ user_obj.name }}" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light);">
+                    <div id="nameEditMsg" class="small mt-1 d-none"></div>
+                    <div class="d-flex gap-2 justify-content-center mt-2">
+                        <button id="nameSaveBtn" class="btn btn-sm btn-forest px-3" style="font-size: 11px;">Save</button>
+                        <button id="nameCancelBtn" class="btn btn-sm btn-outline-forest px-3" style="font-size: 11px;">Cancel</button>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">{{ user_obj.email }}</p>
+            </div>
+
+            <!-- Password Card -->
+            <div class="card card-earthy p-4 shadow-sm">
+                <h5 class="fw-bold mb-3" style="font-size: 14px;">Change Password</h5>
+                <form id="passwordForm">
+                    <div class="mb-2 password-wrapper">
+                        <input type="password" id="currentPassword" class="form-control form-control-sm" placeholder="Current password" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                        <button type="button" class="pw-toggle" tabindex="-1" aria-label="Toggle password visibility"></button>
+                    </div>
+                    <div class="mb-2 password-wrapper">
+                        <input type="password" id="newPassword" class="form-control form-control-sm" placeholder="New password" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                        <button type="button" class="pw-toggle" tabindex="-1" aria-label="Toggle password visibility"></button>
+                    </div>
+                    <div class="mb-3 password-wrapper">
+                        <input type="password" id="confirmPassword" class="form-control form-control-sm" placeholder="Confirm new password" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                        <button type="button" class="pw-toggle" tabindex="-1" aria-label="Toggle password visibility"></button>
+                    </div>
+                    <div id="passwordMsg" class="small d-none mb-2"></div>
+                    <button type="submit" class="btn btn-forest w-100 fw-bold py-2" style="font-size: 12px;">Update Password</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Main Content: Requests + Addresses -->
+        <div class="col-12 col-md-8">
+
+            <!-- Requests Section (Main Focus) -->
+            <div class="mb-5">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                    <h3 class="fw-bold mb-0" style="font-size: clamp(1.1rem, 3vw, 1.4rem); letter-spacing: -0.03em;">Your Requests</h3>
+                    <div class="d-flex gap-1 flex-wrap">
+                        {% for s in statuses %}
+                            <button class="btn btn-sm status-filter-btn {% if s == 'All' %}btn-forest{% else %}btn-outline-forest{% endif %} rounded-pill px-3" data-status="{{ s }}" style="font-size: 11px;">{{ s }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div id="filteredRequests">
+                    {% if requests %}
+                    <div class="row g-4">
+                        {% for req in requests %}
+                        <div class="col-12 col-lg-6">
+                            <div class="card request-card card-earthy shadow-sm">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <span class="text-muted d-block" style="font-size: 11px; letter-spacing: 0.02em;">#{{ req.id }} • <strong class="request-category" style="font-size: 16px;">{{ req.category }}</strong></span>
+                                        <p class="request-title fw-bold text-dark mb-0 mt-2" style="font-size: 15px;">{{ req.title }}</p>
+                                    </div>
+                                    {% if req.status == 'In Progress' %}
+                                        <span class="badge border text-dark px-3 py-2 flex-shrink-0" style="background-color: var(--color-sage-light); border-color: var(--color-sage-mid) !important; border-radius: 20px; font-weight: 600; font-size: 11px;">{{ req.status }}</span>
+                                    {% else %}
+                                        <span class="badge border text-dark px-3 py-2 flex-shrink-0" style="background-color: #F5EDD6; border-color: #E3DDC0 !important; border-radius: 20px; font-weight: 600; font-size: 11px;">{{ req.status }}</span>
+                                    {% endif %}
+                                </div>
+                                {% if req.attachments %}
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    {% for url in req.attachments.split(',') %}
+                                    {% if url.endswith(('.mp4','.webm','.ogg','.mov','.avi')) %}
+                                    <a href="{{ url }}" target="_blank" style="width:50px;height:50px;border-radius:8px;overflow:hidden;border:1px solid var(--border-light);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--color-forest);font-size:18px;background:var(--color-sage-light);">▶</a>
+                                    {% else %}
+                                    <a href="{{ url }}" target="_blank"><img src="{{ url }}" alt="attachment" loading="lazy" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid var(--border-light);"></a>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <div class="request-meta text-muted mt-3 pt-3 border-top d-flex gap-3">
+                                    <span>📅 <strong>{{ req.date }}</strong></span>
+                                    <span>⏰ <strong>{{ req.time }}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted"><p class="mb-0">No requests found.</p></div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Addresses Section -->
+            <div>
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                    <h4 class="fw-bold mb-0" style="font-size: clamp(1rem, 3vw, 1.2rem); letter-spacing: -0.03em;">Saved Addresses</h4>
+                    <button class="btn btn-sm btn-forest fw-bold px-3 rounded-pill" id="addAddressBtn" style="font-size: 11px;">+ Add Address</button>
+                </div>
+
+                <div class="row g-3">
+                    {% if addresses %}
+                        {% for addr in addresses %}
+                        <div class="col-12 col-lg-6 address-card-item" data-id="{{ addr.id }}">
+                            <div class="card card-earthy p-3 shadow-sm">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <div style="font-size: 13px;">
+                        <div class="fw-bold text-dark">{{ addr.line1 }}</div>
+                        {% if addr.line2 %}<div>{{ addr.line2 }}</div>{% endif %}
+                        <div class="text-muted small mt-1">{{ addr.area }}, {{ addr.city }} - {{ addr.pincode }}</div>
+                        <div class="text-muted small">{{ addr.district }}, {{ addr.state }}</div>
+                    </div>
+                                    <button class="btn btn-sm p-0 border-0 delete-address-btn" data-id="{{ addr.id }}" style="color: #c0392b; background: none; font-size: 16px;">🗑️</button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="col-12">
+                        <p class="text-muted small mb-0">No saved addresses. Add one to get started.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Add Address Form (hidden by default) -->
+                <div id="addressFormCard" class="card card-earthy p-4 shadow-sm mt-3 d-none">
+                    <h5 class="fw-bold mb-3" style="font-size: 14px;">New Address</h5>
+                    <form id="addressForm">
+                        <div class="mb-2">
+                            <input type="text" id="addrLine1" class="form-control form-control-sm" placeholder="Address Line 1 *" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" id="addrLine2" class="form-control form-control-sm" placeholder="Address Line 2" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                        </div>
+                        <div class="mb-2 position-relative">
+                            <input type="text" id="addrPincode" class="form-control form-control-sm" placeholder="Pincode *" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required maxlength="6" inputmode="numeric">
+                            <div id="pincodeSuggestions" class="position-absolute w-100 bg-white border rounded-3 mt-1 shadow-sm d-none" style="z-index: 1050; max-height: 180px; overflow-y: auto;"></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6 position-relative">
+                                <input type="text" id="addrArea" class="form-control form-control-sm" placeholder="Area *" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                                <div id="areaSuggestions" class="position-absolute w-100 bg-white border rounded-3 mt-1 shadow-sm d-none" style="z-index: 1050; max-height: 150px; overflow-y: auto;"></div>
+                            </div>
+                            <div class="col-6">
+                                <input type="text" id="addrCity" class="form-control form-control-sm" placeholder="City *" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" id="addrDistrict" class="form-control form-control-sm" placeholder="District *" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                        </div>
+                        <div class="mb-3">
+                            <input type="text" id="addrState" class="form-control form-control-sm" placeholder="State *" style="border-radius: 8px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;" required>
+                        </div>
+                        <div class="mb-2">
+                            <div id="addrFormMap" style="height: 200px; border-radius: 10px; border: 1px solid var(--border-light); background: #f0f0f0;"></div>
+                            <div class="d-flex gap-2 mt-1">
+                                <input type="text" id="addrLat" class="form-control form-control-sm" placeholder="Latitude" readonly style="border-radius: 8px; font-size: 11px; background: #f9f9f9;">
+                                <input type="text" id="addrLng" class="form-control form-control-sm" placeholder="Longitude" readonly style="border-radius: 8px; font-size: 11px; background: #f9f9f9;">
+                                <button type="button" id="profileUseLocationBtn" class="btn btn-sm btn-outline-secondary flex-shrink-0" style="border-radius: 8px; font-size: 11px; white-space: nowrap;">📍 Use My Location</button>
+                            </div>
+                        </div>
+                        <div id="addressMsg" class="small d-none mb-2"></div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-forest fw-bold px-4" style="font-size: 12px;">Save</button>
+                            <button type="button" id="addressCancelBtn" class="btn btn-outline-forest fw-bold px-4" style="font-size: 12px;">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // ============ Profile Pic Upload ============
+    const picEditBtn = document.getElementById('picEditBtn');
+    const picInput = document.getElementById('picInput');
+    const picUploadMsg = document.getElementById('picUploadMsg');
+    if (picEditBtn && picInput) {
+        picEditBtn.addEventListener('click', () => picInput.click());
+        picInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('profile_pic', file);
+            picUploadMsg.classList.remove('d-none', 'text-success', 'text-danger');
+            picUploadMsg.textContent = 'Uploading...';
+            picUploadMsg.className = 'small mt-2 text-muted';
+            fetch('/api/user/profile-pic', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => { if (!res.ok) return res.json().then(e => { throw new Error(e.detail || 'Upload failed'); }); return res.json(); })
+            .then(data => location.reload())
+            .catch(err => { picUploadMsg.textContent = err.message; picUploadMsg.className = 'small mt-2 text-danger'; });
+        });
+    }
+
+    // ============ Inline Name Edit ============
+    const nameDisplay = document.getElementById('profileNameDisplay');
+    const nameEditBtn = document.getElementById('nameEditBtn');
+    const nameEditContainer = document.getElementById('nameEditContainer');
+    const profileNameInput = document.getElementById('profileNameInput');
+    const nameSaveBtn = document.getElementById('nameSaveBtn');
+    const nameCancelBtn = document.getElementById('nameCancelBtn');
+    const nameEditMsg = document.getElementById('nameEditMsg');
+
+    if (nameEditBtn) {
+        nameEditBtn.addEventListener('click', function() {
+            nameDisplay.classList.add('d-none');
+            nameEditBtn.classList.add('d-none');
+            nameEditContainer.classList.remove('d-none');
+            profileNameInput.value = nameDisplay.textContent.trim();
+            profileNameInput.focus();
+            nameEditMsg.classList.add('d-none');
+        });
+    }
+    if (nameCancelBtn) {
+        nameCancelBtn.addEventListener('click', function() {
+            nameEditContainer.classList.add('d-none');
+            nameDisplay.classList.remove('d-none');
+            nameEditBtn.classList.remove('d-none');
+            nameEditMsg.classList.add('d-none');
+        });
+    }
+    if (nameSaveBtn) {
+        nameSaveBtn.addEventListener('click', function() {
+            const name = profileNameInput.value.trim();
+            if (!name) { nameEditMsg.textContent = 'Name cannot be empty.'; nameEditMsg.className = 'small mt-1 text-danger'; return; }
+            fetch('/api/user/profile', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name })
+            })
+            .then(res => { if (!res.ok) return res.json().then(e => { throw new Error(e.detail || 'Update failed'); }); return res.json(); })
+            .then(data => {
+                nameDisplay.textContent = data.name;
+                nameEditMsg.textContent = 'Updated!';
+                nameEditMsg.className = 'small mt-1 text-success';
+                setTimeout(() => {
+                    nameEditContainer.classList.add('d-none');
+                    nameDisplay.classList.remove('d-none');
+                    nameEditBtn.classList.remove('d-none');
+                    nameEditMsg.classList.add('d-none');
+                }, 800);
+            })
+            .catch(err => { nameEditMsg.textContent = err.message; nameEditMsg.className = 'small mt-1 text-danger'; });
+        });
+    }
+
+    // ============ Change Password ============
+    const pwForm = document.getElementById('passwordForm');
+    const pwMsg = document.getElementById('passwordMsg');
+    if (pwForm) {
+        pwForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const cur = document.getElementById('currentPassword').value;
+            const nw = document.getElementById('newPassword').value;
+            const cf = document.getElementById('confirmPassword').value;
+            if (nw !== cf) { pwMsg.textContent = 'New passwords do not match.'; pwMsg.className = 'small mb-2 text-danger'; pwMsg.classList.remove('d-none'); return; }
+            if (nw.length < 4) { pwMsg.textContent = 'New password must be at least 4 characters.'; pwMsg.className = 'small mb-2 text-danger'; pwMsg.classList.remove('d-none'); return; }
+            fetch('/api/user/password', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ current_password: cur, new_password: nw, confirm_password: cf })
+            })
+            .then(res => { if (!res.ok) return res.json().then(e => { throw new Error(e.detail || 'Update failed'); }); return res.json(); })
+            .then(data => {
+                pwMsg.textContent = 'Password changed!';
+                pwMsg.className = 'small mb-2 text-success';
+                pwMsg.classList.remove('d-none');
+                document.getElementById('currentPassword').value = '';
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+            })
+            .catch(err => { pwMsg.textContent = err.message; pwMsg.className = 'small mb-2 text-danger'; pwMsg.classList.remove('d-none'); });
+        });
+    }
+
+    // ============ Request Status Filters ============
+    document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const status = this.dataset.status;
+            document.querySelectorAll('.status-filter-btn').forEach(b => {
+                b.classList.remove('btn-forest');
+                b.classList.add('btn-outline-forest');
+            });
+            this.classList.remove('btn-outline-forest');
+            this.classList.add('btn-forest');
+            fetch('/api/user/requests?status=' + encodeURIComponent(status))
+                .then(res => { if (!res.ok) throw new Error('Failed to fetch'); return res.json(); })
+                .then(data => {
+                    const container = document.getElementById('filteredRequests');
+                    if (data.length === 0) {
+                        container.innerHTML = '<div class="text-center py-5 text-muted"><p class="mb-0">No requests found.</p></div>';
+                        return;
+                    }
+                    let html = '<div class="row g-4">';
+                    data.forEach(req => {
+                        let badgeClass = req.status === 'In Progress' ? 'background-color: var(--color-sage-light); border-color: var(--color-sage-mid) !important;' : 'background-color: #F5EDD6; border-color: #E3DDC0 !important;';
+                        html += `
+                            <div class="col-12 col-lg-6">
+                                <div class="card request-card card-earthy shadow-sm">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                        <span class="text-muted d-block" style="font-size: 11px; letter-spacing: 0.02em;">#${req.id} • <strong style="font-size: 16px;">${req.category}</strong></span>
+                                        <p class="fw-bold text-dark mb-0 mt-2" style="font-size: 15px;">${req.title}</p>
+                                    </div>
+                                    <span class="badge border text-dark px-3 py-2 flex-shrink-0" style="${badgeClass} border-radius: 20px; font-weight: 600; font-size: 11px;">${req.status}</span>
+                                </div>
+                                ${req.attachments ? '<div class="d-flex flex-wrap gap-2 mt-3">' + req.attachments.split(',').map(url => {
+                                    const isVideo = url.match(/\.(mp4|webm|ogg|mov|avi)$/i);
+                                    return isVideo
+                                        ? '<a href="' + url + '" target="_blank" style="width:50px;height:50px;border-radius:8px;overflow:hidden;border:1px solid var(--border-light);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--color-forest);font-size:18px;background:var(--color-sage-light);">▶</a>'
+                                        : '<a href="' + url + '" target="_blank"><img src="' + url + '" alt="attachment" loading="lazy" style="width:50px;height:50px;border-radius:8px;object-fit:cover;border:1px solid var(--border-light);"></a>';
+                                }).join('') + '</div>' : ''}
+                                <div class="text-muted mt-3 pt-3 border-top d-flex gap-3" style="font-size: 14px;">
+                                        <span>📅 <strong>${req.date}</strong></span>
+                                        <span>⏰ <strong>${req.time}</strong></span>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                })
+                .catch(err => { document.getElementById('filteredRequests').innerHTML = '<div class="text-center py-5 text-danger">Failed to load requests.</div>'; });
+        });
+    });
+
+    // ============ Address Management ============
+    const addAddressBtn = document.getElementById('addAddressBtn');
+    const addressFormCard = document.getElementById('addressFormCard');
+    const addressCancelBtn = document.getElementById('addressCancelBtn');
+    const addressForm = document.getElementById('addressForm');
+    const addressMsg = document.getElementById('addressMsg');
+    const addrPincode = document.getElementById('addrPincode');
+    const addrArea = document.getElementById('addrArea');
+    const addrCity = document.getElementById('addrCity');
+    const addrDistrict = document.getElementById('addrDistrict');
+    const addrState = document.getElementById('addrState');
+
+    if (addAddressBtn) {
+        addAddressBtn.addEventListener('click', function() {
+            addressFormCard.classList.remove('d-none');
+            addAddressBtn.classList.add('d-none');
+            addressForm.reset();
+            addrCity.value = '';
+            addrDistrict.value = '';
+            addrState.value = '';
+            addressMsg.classList.add('d-none');
+            setTimeout(() => {
+                const mapEl = document.getElementById('addrFormMap');
+                if (mapEl && !mapEl._leaflet_map) {
+                    const m = L.map(mapEl).setView([20.5937, 78.9629], 5);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(m);
+                    let marker = null;
+                    m.on('click', function(e) {
+                        if (marker) marker.setLatLng(e.latlng);
+                        else marker = L.marker(e.latlng).addTo(m);
+                        document.getElementById('addrLat').value = e.latlng.lat.toFixed(6);
+                        document.getElementById('addrLng').value = e.latlng.lng.toFixed(6);
+                    });
+                    mapEl._leaflet_map = m;
+                }
+                if (mapEl && mapEl._leaflet_map) mapEl._leaflet_map.invalidateSize();
+            }, 300);
+        });
+    }
+    if (addressCancelBtn) {
+        addressCancelBtn.addEventListener('click', function() {
+            addressFormCard.classList.add('d-none');
+            addAddressBtn.classList.remove('d-none');
+            addressMsg.classList.add('d-none');
+            const mapEl = document.getElementById('addrFormMap');
+            if (mapEl && mapEl._leaflet_map) {
+                mapEl._leaflet_map.remove();
+                mapEl._leaflet_map = null;
+            }
+        });
+    }
+
+    function geocodeAndCenter(pincode) {
+        fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + pincode + '+India&limit=1')
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lng = parseFloat(data[0].lon);
+                    const m = document.getElementById('addrFormMap')._leaflet_map;
+                    if (m) {
+                        m.setView([lat, lng], 15);
+                        if (window._addrMarker) m.removeLayer(window._addrMarker);
+                        window._addrMarker = L.marker([lat, lng]).addTo(m);
+                        document.getElementById('addrLat').value = lat.toFixed(6);
+                        document.getElementById('addrLng').value = lng.toFixed(6);
+                    }
+                }
+            })
+            .catch(() => {});
+    }
+
+    // Pincode lookup and autocomplete
+    let pincodeTimer = null;
+    if (addrPincode) {
+        addrPincode.addEventListener('input', function() {
+            clearTimeout(pincodeTimer);
+            const val = this.value.replace(/\D/g, '').slice(0, 6);
+            this.value = val;
+            const dropdown = document.getElementById('pincodeSuggestions');
+            if (val.length < 3) { dropdown.classList.add('d-none'); return; }
+
+            // Auto-fill when exact 6-digit pincode matches
+            if (val.length === 6) {
+                fetch('/api/pincode/' + val)
+                    .then(res => { if (!res.ok) throw new Error('Not found'); return res.json(); })
+                    .then(loc => {
+                        addrArea.value = loc.area;
+                        addrCity.value = loc.city;
+                        addrDistrict.value = loc.district;
+                        addrState.value = loc.state;
+                        dropdown.classList.add('d-none');
+                        geocodeAndCenter(val);
+                    })
+                    .catch(() => {
+                        // No exact match; show suggestions from same prefix
+                        const prefix = val.slice(0, 3);
+                        fetch('/api/locations?q=' + encodeURIComponent(prefix))
+                            .then(res => res.json())
+                            .then(data => {
+                                dropdown.innerHTML = '';
+                                dropdown.classList.remove('d-none');
+                                if (data.length === 0) {
+                                    dropdown.innerHTML = '<div class="p-2 small text-muted">Pincode not found. Enter area/city/state manually.</div>';
+                                    return;
+                                }
+                                const header = document.createElement('div');
+                                header.className = 'p-2 small fw-bold text-muted border-bottom';
+                                header.textContent = 'Pincode not found. Select a nearby area:';
+                                dropdown.appendChild(header);
+                                data.forEach(loc => {
+                                    const item = document.createElement('a');
+                                    item.href = '#';
+                                    item.className = 'd-block text-decoration-none p-2 small border-bottom';
+                                    item.style.color = 'var(--color-forest)';
+                                    item.innerHTML = `<strong>${loc.pincode}</strong> - ${loc.area}, ${loc.city}`;
+                                    item.onmouseenter = () => item.style.backgroundColor = 'var(--color-sage-light)';
+                                    item.onmouseleave = () => item.style.backgroundColor = '';
+                                    item.onclick = (e) => {
+                                        e.preventDefault();
+                                        addrPincode.value = loc.pincode;
+                                        addrArea.value = loc.area;
+                                        addrCity.value = loc.city;
+                                        addrDistrict.value = loc.district;
+                                        addrState.value = loc.state;
+                                        dropdown.classList.add('d-none');
+                                        geocodeAndCenter(loc.pincode);
+                                    };
+                                    dropdown.appendChild(item);
+                                });
+                            })
+                            .catch(() => { dropdown.classList.add('d-none'); });
+                    });
+            } else {
+                pincodeTimer = setTimeout(() => {
+                    fetch('/api/locations?q=' + encodeURIComponent(val))
+                        .then(res => res.json())
+                        .then(data => {
+                            dropdown.innerHTML = '';
+                            if (data.length === 0) { dropdown.classList.add('d-none'); return; }
+                            dropdown.classList.remove('d-none');
+                            data.forEach(loc => {
+                                const item = document.createElement('a');
+                                item.href = '#';
+                                item.className = 'd-block text-decoration-none p-2 small border-bottom';
+                                item.style.color = 'var(--color-forest)';
+                                item.innerHTML = `<strong>${loc.pincode}</strong> - ${loc.area}, ${loc.city}`;
+                                item.onmouseenter = () => item.style.backgroundColor = 'var(--color-sage-light)';
+                                item.onmouseleave = () => item.style.backgroundColor = '';
+                                item.onclick = (e) => {
+                                    e.preventDefault();
+                                    addrPincode.value = loc.pincode;
+                                    addrArea.value = loc.area;
+                                    addrCity.value = loc.city;
+                                    addrDistrict.value = loc.district;
+                                    addrState.value = loc.state;
+                                    dropdown.classList.add('d-none');
+                                };
+                                dropdown.appendChild(item);
+                            });
+                        })
+                        .catch(() => { dropdown.classList.add('d-none'); });
+                }, 300);
+            }
+        });
+        addrPincode.addEventListener('blur', function() {
+            setTimeout(() => document.getElementById('pincodeSuggestions').classList.add('d-none'), 200);
+        });
+    }
+
+    // Area suggestions
+    let areaTimer = null;
+    if (addrArea) {
+        addrArea.addEventListener('input', function() {
+            clearTimeout(areaTimer);
+            const val = this.value.trim();
+            const dropdown = document.getElementById('areaSuggestions');
+            if (val.length < 2) { dropdown.classList.add('d-none'); return; }
+            areaTimer = setTimeout(() => {
+                fetch('/api/locations?q=' + encodeURIComponent(val))
+                    .then(res => res.json())
+                    .then(data => {
+                        dropdown.innerHTML = '';
+                        if (data.length === 0) { dropdown.classList.add('d-none'); return; }
+                        dropdown.classList.remove('d-none');
+                        data.forEach(loc => {
+                            const item = document.createElement('a');
+                            item.href = '#';
+                            item.className = 'd-block text-decoration-none p-2 small border-bottom';
+                            item.style.color = 'var(--color-forest)';
+                            item.innerHTML = `<strong>${loc.area}</strong> - ${loc.city} (${loc.pincode})`;
+                            item.onmouseenter = () => item.style.backgroundColor = 'var(--color-sage-light)';
+                            item.onmouseleave = () => item.style.backgroundColor = '';
+                            item.onclick = (e) => {
+                                e.preventDefault();
+                                addrPincode.value = loc.pincode;
+                                addrArea.value = loc.area;
+                                addrCity.value = loc.city;
+                                addrDistrict.value = loc.district;
+                                addrState.value = loc.state;
+                                dropdown.classList.add('d-none');
+                            };
+                            dropdown.appendChild(item);
+                        });
+                    })
+                    .catch(() => { dropdown.classList.add('d-none'); });
+            }, 300);
+        });
+        addrArea.addEventListener('blur', function() {
+            setTimeout(() => document.getElementById('areaSuggestions').classList.add('d-none'), 200);
+        });
+    }
+
+    // Submit address
+    if (addressForm) {
+        addressForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const line1 = document.getElementById('addrLine1').value.trim();
+            const line2 = document.getElementById('addrLine2').value.trim();
+            const pincode = addrPincode.value.trim();
+            const area = addrArea.value.trim();
+            const city = addrCity.value.trim();
+            const district = addrDistrict.value.trim();
+            const state = addrState.value.trim();
+            const latitude = document.getElementById('addrLat').value ? parseFloat(document.getElementById('addrLat').value) : null;
+            const longitude = document.getElementById('addrLng').value ? parseFloat(document.getElementById('addrLng').value) : null;
+            if (!line1 || !pincode || !area || !city || !district || !state) {
+                addressMsg.textContent = 'Please fill all required fields (*).';
+                addressMsg.className = 'small mb-2 text-danger';
+                addressMsg.classList.remove('d-none');
+                return;
+            }
+            fetch('/api/user/addresses', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ line1, line2, pincode, area, city, district, state, latitude, longitude })
+            })
+            .then(res => { if (!res.ok) return res.json().then(e => { throw new Error(e.detail || 'Failed to save'); }); return res.json(); })
+            .then(data => {
+                location.reload();
+            })
+            .catch(err => { addressMsg.textContent = err.message; addressMsg.className = 'small mb-2 text-danger'; addressMsg.classList.remove('d-none'); });
+        });
+    }
+
+    // Delete address
+    document.querySelectorAll('.delete-address-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = this.dataset.id;
+            if (confirm('Delete this address?')) {
+                fetch('/api/user/addresses/' + id, { method: 'DELETE' })
+                    .then(res => { if (!res.ok) throw new Error('Delete failed'); location.reload(); })
+                    .catch(err => alert('Failed to delete: ' + err.message));
+            }
+        });
+    });
+
+    // Use My Location button
+    document.getElementById('profileUseLocationBtn').addEventListener('click', function() {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                const m = document.getElementById('addrFormMap')._leaflet_map;
+                if (m) {
+                    m.setView([lat, lng], 15);
+                    if (window._addrMarker) m.removeLayer(window._addrMarker);
+                    window._addrMarker = L.marker([lat, lng]).addTo(m);
+                    document.getElementById('addrLat').value = lat.toFixed(6);
+                    document.getElementById('addrLng').value = lng.toFixed(6);
+                }
+            },
+            function() {}
+        );
+    });
+});
+</script>
+{% endblock %}

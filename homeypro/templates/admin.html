@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% block page_wrapper %}
+<style>
+.kanban-col {
+    min-height: 400px;
+    border-radius: 12px;
+    background: var(--color-white);
+    border: 1px solid var(--border-light);
+}
+.kanban-col-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-light);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    border-radius: 12px 12px 0 0;
+}
+.kanban-col-body {
+    padding: 8px;
+    min-height: 350px;
+}
+.kanban-card {
+    background: var(--bg-canvas);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+.kanban-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(45,62,46,0.08);
+    border-color: var(--color-sage-mid);
+}
+.admin-tab {
+    cursor: pointer;
+    padding: 10px 20px;
+    border-radius: 10px 10px 0 0;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--color-forest);
+    background: transparent;
+    border: none;
+    transition: all 0.15s ease;
+}
+.admin-tab:hover {
+    background: var(--color-sage-light);
+}
+.admin-tab.active {
+    background: var(--color-white);
+    box-shadow: 0 -2px 8px rgba(45,62,46,0.06);
+}
+.provider-card {
+    background: var(--color-white);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 16px;
+    transition: all 0.2s ease;
+}
+.provider-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(45,62,46,0.08);
+}
+.status-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+@media (max-width: 768px) {
+    #adminContent {
+        padding-top: 3rem !important;
+    }
+}
+</style>
+
+<div class="container-fluid py-3 px-3 px-md-4" id="adminContent" style="position: relative; z-index: 1040;">
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <h3 class="fw-bold m-0" style="color: var(--color-forest); letter-spacing: -0.03em;">⚙️ Admin Panel</h3>
+        <button class="btn btn-forest btn-sm fw-bold" onclick="document.getElementById('addServiceModal').classList.add('show'); document.getElementById('addServiceModal').style.display='block'; document.getElementById('addServiceModal').removeAttribute('aria-hidden')">+ Add Service</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="d-flex gap-1 border-bottom mb-3 overflow-auto">
+        <button class="admin-tab active" data-tab="requests-tab">📋 Requests</button>
+        <button class="admin-tab" data-tab="services-tab">🛠️ Services</button>
+        <button class="admin-tab" data-tab="providers-tab">🔧 Providers</button>
+    </div>
+
+    <!-- Requests Kanban -->
+    <div id="requests-tab">
+        <div class="row g-2 g-md-3 overflow-auto flex-nowrap flex-md-wrap" style="min-width: 0;">
+            {% set statuses = ["Assigned", "Contacting Technician", "In Progress", "Completed", "Cancelled"] %}
+            {% for status in statuses %}
+            <div class="col-10 col-md">
+                <div class="kanban-col">
+                    <div class="kanban-col-header" style="background: {% if status == 'Assigned' %}#E8F0E0{% elif status == 'Contacting Technician' %}#FFF3D6{% elif status == 'In Progress' %}#D6E8F5{% elif status == 'Completed' %}#D4EDDA{% else %}#F5D6D6{% endif %};">
+                        {{ status }}
+                        <span class="badge rounded-pill ms-1" style="background: var(--color-forest); font-size: 10px;" id="count-{{ status|replace(' ', '-')|lower }}">0</span>
+                    </div>
+                    <div class="kanban-col-body" id="col-{{ status|replace(' ', '-')|lower }}"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Services Tab -->
+    <div id="services-tab" class="d-none">
+        <div class="row g-3">
+            {% for svc in services_objs %}
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="provider-card">
+                    <div class="d-flex align-items-start gap-3 mb-2">
+                        {% set img = service_images.get(svc.name, '') %}
+                        {% if img %}
+                        <img src="{{ img }}" alt="{{ svc.name }}" style="width: 64px; height: 48px; border-radius: 8px; object-fit: cover;" loading="lazy" onerror="this.style.display='none'">
+                        {% endif %}
+                        <div class="flex-grow-1 min-w-0">
+                            <h6 class="fw-bold m-0" style="color: var(--color-forest);">{{ svc.name }}</h6>
+                            <span class="small text-muted">ID: {{ svc.id }}</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-forest fw-bold w-100" data-id="{{ svc.id }}" data-name="{{ svc.name }}" onclick="openEditService(this.dataset.id, this.dataset.name)">✏️ Edit</button>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <p class="text-muted text-center py-4">No services yet.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Providers Tab -->
+    <div id="providers-tab" class="d-none">
+        <div class="row g-3" id="providersList">
+            {% for p in providers %}
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="provider-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="fw-bold m-0" style="color: var(--color-forest);">{{ p.business_name }}</h6>
+                        <span class="status-badge {% if p.status == 'Approved' %}bg-success text-white{% elif p.status == 'Rejected' %}bg-danger text-white{% else %}bg-warning text-dark{% endif %}">{{ p.status }}</span>
+                    </div>
+                    <p class="small mb-1 text-muted">{{ p.name }} · {{ p.phone }}</p>
+                    <p class="small mb-1 text-muted">{{ p.email }}</p>
+                    <p class="small mb-2"><strong>Services:</strong> {{ p.services_offered }}</p>
+                    <p class="small mb-2 text-muted">{{ p.address }}</p>
+                    {% if p.kyc_doc_path %}
+                    <a href="{{ p.kyc_doc_path }}" target="_blank" class="btn btn-sm btn-outline-forest fw-bold mb-2">📄 View KYC</a>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-success fw-bold" onclick="updateProvider({{ p.id }}, 'Approved')" style="font-size: 11px;">Approve</button>
+                        <button class="btn btn-sm btn-outline-danger fw-bold" onclick="updateProvider({{ p.id }}, 'Rejected')" style="font-size: 11px;">Reject</button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <p class="text-muted text-center py-4">No service provider requests yet.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Request Detail Modal -->
+<div class="modal fade" id="requestModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold" style="color: var(--color-forest);" id="requestModalTitle">Request Detail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editRequestId">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">User</label>
+                    <p class="fw-bold m-0" id="requestModalUser"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Service</label>
+                    <p class="m-0" id="requestModalService"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Description</label>
+                    <p class="m-0" id="requestModalTitle"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Date & Time</label>
+                    <p class="m-0" id="requestModalDateTime"></p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Status</label>
+                    <select class="form-select" id="editStatus" style="border-radius: 10px;">
+                        <option value="Assigned">Assigned</option>
+                        <option value="Contacting Technician">Contacting Technician</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Admin Comment</label>
+                    <textarea class="form-control" id="editComment" rows="3" placeholder="Add an update or comment for the user..." style="border-radius: 10px;"></textarea>
+                </div>
+                <button class="btn btn-forest w-100 fw-bold py-2" onclick="saveRequestUpdate()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Service Modal -->
+<div class="modal fade" id="addServiceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" style="border-radius: 16px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold" style="color: var(--color-forest);">Add New Service</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="document.getElementById('addServiceModal').classList.remove('show'); document.getElementById('addServiceModal').style.display='none'"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Service Name</label>
+                    <input type="text" class="form-control" id="newServiceName" placeholder="e.g. Pest Control" style="border-radius: 10px;">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Service Image</label>
+                    <input type="file" class="form-control" id="newServiceImage" accept="image/*" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);">
+                </div>
+                <button class="btn btn-forest w-100 fw-bold py-2" onclick="addService()">Add Service</button>
+                <div id="addServiceMsg" class="mt-2 small"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Service Modal -->
+<div class="modal fade" id="editServiceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" style="border-radius: 16px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold" style="color: var(--color-forest);">Edit Service</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editServiceId">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Service Name</label>
+                    <input type="text" class="form-control" id="editServiceName" style="border-radius: 10px;">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted">Current Image</label>
+                    <div id="editServiceCurrentImage" class="mb-2"></div>
+                    <label class="form-label small fw-semibold text-muted">Replace Image</label>
+                    <input type="file" class="form-control" id="editServiceImage" accept="image/*" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);">
+                </div>
+                <button class="btn btn-forest w-100 fw-bold py-2" onclick="saveEditService()">Save Changes</button>
+                <div id="editServiceMsg" class="mt-2 small"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let allRequests = [];
+
+function loadRequests() {
+    fetch('/api/admin/requests')
+        .then(r => r.json())
+        .then(data => {
+            allRequests = data;
+            renderKanban(data);
+        });
+}
+
+function renderKanban(requests) {
+    const statuses = ["Assigned", "Contacting Technician", "In Progress", "Completed", "Cancelled"];
+    statuses.forEach(s => {
+        const col = document.getElementById('col-' + s.replace(/ /g, '-').toLowerCase());
+        const countEl = document.getElementById('count-' + s.replace(/ /g, '-').toLowerCase());
+        const items = requests.filter(r => r.status === s);
+        countEl.textContent = items.length;
+        col.innerHTML = items.map(r => `
+            <div class="kanban-card" onclick="openRequestModal(${r.id})">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <span class="fw-bold small" style="color: var(--color-forest);">${r.category}</span>
+                </div>
+                <p class="small mb-1" style="line-height: 1.4;">${r.title}</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">${r.user_name}</span>
+                    <span class="small text-muted">${r.date}</span>
+                </div>
+                ${r.admin_comment ? `<div class="mt-1 small" style="color: var(--color-warm-green);">💬 ${r.admin_comment}</div>` : ''}
+            </div>
+        `).join('');
+    });
+}
+
+function openRequestModal(id) {
+    const r = allRequests.find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('editRequestId').value = r.id;
+    document.getElementById('requestModalUser').textContent = r.user_name;
+    document.getElementById('requestModalService').textContent = r.category;
+    document.getElementById('requestModalTitle').textContent = r.title;
+    document.getElementById('requestModalDateTime').textContent = r.date + ' at ' + r.time;
+    document.getElementById('editStatus').value = r.status;
+    document.getElementById('editComment').value = r.admin_comment || '';
+    const modal = new bootstrap.Modal(document.getElementById('requestModal'));
+    modal.show();
+}
+
+function saveRequestUpdate() {
+    const id = document.getElementById('editRequestId').value;
+    const status = document.getElementById('editStatus').value;
+    const comment = document.getElementById('editComment').value;
+    fetch('/api/admin/requests/' + id, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status, admin_comment: comment || null})
+    }).then(r => r.json()).then(() => {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('requestModal'));
+        modal.hide();
+        loadRequests();
+    });
+}
+
+function addService() {
+    const name = document.getElementById('newServiceName').value.trim();
+    if (!name) return;
+    const imageInput = document.getElementById('newServiceImage');
+    const formData = new FormData();
+    formData.append('name', name);
+    if (imageInput.files[0]) formData.append('image', imageInput.files[0]);
+    fetch('/api/admin/services', {method: 'POST', body: formData})
+        .then(r => {
+            if (!r.ok) return r.json().then(e => { throw new Error(e.detail || 'Error'); });
+            return r.json();
+        })
+        .then(() => {
+            document.getElementById('newServiceName').value = '';
+            document.getElementById('addServiceMsg').innerHTML = '<span class="text-success">✅ Service added!</span>';
+            setTimeout(() => {
+                document.getElementById('addServiceModal').classList.remove('show');
+                document.getElementById('addServiceModal').style.display = 'none';
+                document.getElementById('addServiceMsg').innerHTML = '';
+            }, 1000);
+        })
+        .catch(e => {
+            document.getElementById('addServiceMsg').innerHTML = '<span class="text-danger">❌ ' + e.message + '</span>';
+        });
+}
+
+const serviceImages = {{ service_images | tojson | safe }};
+
+function openEditService(id, name) {
+    document.getElementById('editServiceId').value = id;
+    document.getElementById('editServiceName').value = name;
+    const imgUrl = serviceImages[name] || '';
+    const container = document.getElementById('editServiceCurrentImage');
+    container.innerHTML = imgUrl ? `<img src="${imgUrl}" style="max-width:120px;max-height:80px;border-radius:8px;object-fit:cover;" onerror="this.style.display='none'">` : '<span class="text-muted small">No image set</span>';
+    document.getElementById('editServiceMsg').innerHTML = '';
+    new bootstrap.Modal(document.getElementById('editServiceModal')).show();
+}
+
+function saveEditService() {
+    const id = document.getElementById('editServiceId').value;
+    const name = document.getElementById('editServiceName').value.trim();
+    if (!name) return;
+    const formData = new FormData();
+    formData.append('name', name);
+    const imgInput = document.getElementById('editServiceImage');
+    if (imgInput.files[0]) formData.append('image', imgInput.files[0]);
+    fetch('/api/admin/services/' + id, {method: 'PUT', body: formData})
+        .then(r => {
+            if (!r.ok) return r.json().then(e => { throw new Error(e.detail || 'Error'); });
+            return r.json();
+        })
+        .then(() => {
+            document.getElementById('editServiceMsg').innerHTML = '<span class="text-success">✅ Saved!</span>';
+            setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('editServiceModal')).hide();
+                location.reload();
+            }, 800);
+        })
+        .catch(e => {
+            document.getElementById('editServiceMsg').innerHTML = '<span class="text-danger">❌ ' + e.message + '</span>';
+        });
+}
+
+function updateProvider(id, status) {
+    const formData = new FormData();
+    formData.append('new_status', status);
+    fetch('/api/admin/providers/' + id, {method: 'PUT', body: formData})
+        .then(r => r.json())
+        .then(() => location.reload());
+}
+
+// Tabs
+document.querySelectorAll('.admin-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+        document.querySelectorAll('#requests-tab, #services-tab, #providers-tab').forEach(el => el.classList.add('d-none'));
+        document.getElementById(this.dataset.tab).classList.remove('d-none');
+    });
+});
+
+// Re-init modals when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadRequests();
+    // Intercept modal close for addServiceModal
+    document.getElementById('addServiceModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('show');
+            this.style.display = 'none';
+        }
+    });
+    document.getElementById('editServiceModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            bootstrap.Modal.getInstance(this).hide();
+        }
+    });
+});
+</script>
+{% endblock %}

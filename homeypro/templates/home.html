@@ -1,0 +1,700 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section position-relative overflow-hidden mb-5" style="height: 380px; border-radius: 20px;">
+    <div class="hero-bg position-absolute w-100 h-100" style="top: 0; left: 0; background-image: url('https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1600&q=80'); background-size: cover; background-position: center; will-change: transform;"></div>
+    <div class="position-absolute w-100 h-100" style="top: 0; left: 0; background: linear-gradient(135deg, rgba(45,62,46,0.85) 0%, rgba(45,62,46,0.4) 60%, rgba(45,62,46,0.1) 100%);"></div>
+    <div class="position-relative d-flex flex-column justify-content-center h-100 px-4 px-md-5 text-white">
+        {% if current_user %}
+            <div class="mb-2">
+                <span class="badge border-0 px-3 py-2" style="background-color: rgba(250,248,243,0.15); border-radius: 20px; font-size: 11px; font-weight: 600; color: var(--color-white); backdrop-filter: blur(4px);">Welcome Back</span>
+            </div>
+            <h1 class="fw-bold mb-2" style="font-size: clamp(1.6rem, 5vw, 2.8rem); letter-spacing: -0.04em;">Hello, {{ current_user }}</h1>
+            <p class="fs-6" style="max-width: 600px; opacity: 0.9;">
+                What premium service can we help you coordinate today?
+            </p>
+        {% else %}
+            <h1 class="fw-bold mb-2" style="font-size: clamp(1.6rem, 5vw, 2.8rem); letter-spacing: -0.04em;">Professional Services</h1>
+            <p class="fs-6" style="max-width: 600px; opacity: 0.9;">
+                Find and coordinate premium home care and life services. Verified experts, structured scheduling, and transparent dispatch management.
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container py-4">
+
+    {% if current_user and requests %}
+    <div class="mb-5">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="d-inline-block rounded-circle" style="width: 8px; height: 8px; background-color: var(--color-inspire);"></span>
+            <h5 class="fw-bold text-dark mb-0" style="font-size: 14px; letter-spacing: -0.01em;">Track Your Requests</h5>
+        </div>
+
+        <div id="dragScrollContainer" class="d-flex overflow-auto gap-3 pb-2" style="white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; cursor: grab; user-select: none; -webkit-user-select: none;">
+            {% for req in requests %}
+            <div class="flex-shrink-0" style="width: 380px; white-space: normal;">
+                <div class="card request-card card-earthy shadow-sm h-100" style="pointer-events: none;">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        
+                        <div class="flex-grow-1">
+                            <div class="text-muted mb-1" style="font-size: 12px;">
+                                <span class="fw-semibold">#{{ req.id }}</span> • <strong class="request-category">{{ req.category }}</strong>
+                            </div>
+                            <p class="request-title text-dark fw-bold mb-3" style="line-height: 1.5;">
+                                {{ req.title }}
+                            </p>
+                            <div class="request-meta text-muted">
+                                📅 {{ req.date }} @ {{ req.time }}
+                            </div>
+                        </div>
+                        
+                        <div class="flex-shrink-0">
+                            {% if req.status == 'In Progress' %}
+                                <span class="badge border text-dark px-3 py-2" style="background-color: var(--color-sage-light); border-color: var(--color-sage-mid) !important; border-radius: 20px; font-weight: 600; font-size: 11px;">{{ req.status }}</span>
+                            {% else %}
+                                <span class="badge border text-dark px-3 py-2" style="background-color: #F5EDD6; border-color: #E3DDC0 !important; border-radius: 20px; font-weight: 600; font-size: 11px;">{{ req.status }}</span>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        const slider = document.getElementById('dragScrollContainer');
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+
+        if (slider) {
+            slider.addEventListener('mousedown', (e) => {
+                isDown = true;
+                slider.style.cursor = 'grabbing';
+                startX = e.pageX - slider.offsetLeft;
+                scrollLeft = slider.scrollLeft;
+            });
+
+            slider.addEventListener('mouseleave', () => {
+                isDown = false;
+                slider.style.cursor = 'grab';
+            });
+
+            slider.addEventListener('mouseup', () => {
+                isDown = false;
+                slider.style.cursor = 'grab';
+            });
+
+            slider.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - slider.offsetLeft;
+                const walk = (x - startX) * 1; // Multiply speed modifier for snappy response
+                slider.scrollLeft = scrollLeft - walk;
+            });
+        }
+    </script>
+    {% endif %}
+
+    <div class="d-flex overflow-auto gap-2 pb-3 mb-5" style="white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch;">
+        <a href="#" class="btn btn-sm btn-forest rounded-pill px-3 py-2 fw-semibold" style="font-size: 13px;">All Services</a>
+        <a href="#" class="btn btn-sm btn-outline-forest rounded-pill px-3 py-2 fw-semibold" style="font-size: 13px;">Popular</a>
+        <a href="#" class="btn btn-sm btn-outline-forest rounded-pill px-3 py-2 fw-semibold" style="font-size: 13px;">Maintenance</a>
+        <a href="#" class="btn btn-sm btn-outline-forest rounded-pill px-3 py-2 fw-semibold" style="font-size: 13px;">Urgent Care</a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        {% for service in services %}
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm service-card overflow-hidden" data-service="{{ service }}" style="cursor: pointer; border-radius: 16px; position: relative;">
+                <div class="position-absolute w-100 h-100" style="top: 0; left: 0; background-image: url('{{ service_images.get(service, '') }}'); background-size: cover; background-position: center;"></div>
+                <div class="position-absolute w-100 h-100" style="top: 0; left: 0; background: linear-gradient(180deg, rgba(45,62,46,0.1) 0%, rgba(45,62,46,0.85) 100%);"></div>
+                <div class="position-relative d-flex flex-column justify-content-end p-4" style="min-height: 220px;">
+                    <div>
+                        <h5 class="fw-bold mb-1 text-white" style="font-size: 16px; letter-spacing: -0.01em;">{{ service }}</h5>
+                        <p class="mb-3" style="font-size: 12px; color: rgba(255,255,255,0.7);">Verified Partners</p>
+                    </div>
+                    <div>
+                        <span class="d-inline-block fw-bold px-3 py-1 book-service-btn" data-service="{{ service }}" style="font-size: 12px; color: #000; background: #fff; border-radius: 20px; cursor: pointer;">Book now</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm overflow-hidden suggest-service-btn" style="cursor: pointer; border-radius: 16px; background: linear-gradient(135deg, #2D3E2E 0%, #4A5E3A 100%); transition: transform 0.25s ease, box-shadow 0.25s ease;" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 24px rgba(45,62,46,0.2)'" onmouseleave="this.style.transform='translateY(0)';this.style.boxShadow='none'">
+                <div class="d-flex flex-column justify-content-end p-4" style="min-height: 220px;">
+                    <div class="mb-3">
+                        <span style="font-size: 32px;">💡</span>
+                        <h5 class="fw-bold mb-1 mt-2 text-white" style="font-size: 16px;">Need something else?</h5>
+                        <p class="mb-0" style="font-size: 12px; color: rgba(255,255,255,0.7); line-height: 1.4;">Suggest a service and we'll add it for you.</p>
+                    </div>
+                    <div>
+                        <span class="d-inline-block fw-bold px-3 py-1" style="font-size: 12px; color: #000; background: #fff; border-radius: 20px;">Suggest Service</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Booking Modal -->
+<div class="modal fade" id="bookingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none; background-color: var(--color-white);">
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <h5 class="fw-bold" style="color: var(--color-forest); font-size: 18px;">Raise a Service Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <form>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary">Category</label>
+                        <input type="text" id="modalCategory" class="form-control" readonly style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-weight: 600; color: var(--color-forest);">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary">Brief Title of Problem</label>
+                        <input type="text" id="modalTitle" class="form-control" placeholder="e.g. Leaking pipe under kitchen sink" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary">Detailed Description</label>
+                        <textarea id="modalDescription" class="form-control" rows="3" placeholder="Tell the technician what needs to be solved, including any specific details..." style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); resize: vertical;"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary">Service Address / Location</label>
+                        <div id="savedAddressesContainer" class="d-none mb-2">
+                            <select id="savedAddressSelect" class="form-select" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                                <option value="">Select a saved address...</option>
+                            </select>
+                        </div>
+                        <div id="newAddressFields">
+                            <div class="mb-2">
+                                <input type="text" id="modalAddrLine1" class="form-control" placeholder="Address Line 1 *" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" id="modalAddrLine2" class="form-control" placeholder="Address Line 2" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-4">
+                                    <input type="text" id="modalAddrPincode" class="form-control" placeholder="Pincode *" maxlength="6" inputmode="numeric" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                                </div>
+                                <div class="col-8">
+                                    <input type="text" id="modalAddrArea" class="form-control" placeholder="Area *" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-4">
+                                    <input type="text" id="modalAddrCity" class="form-control" placeholder="City *" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                                </div>
+                                <div class="col-4">
+                                    <input type="text" id="modalAddrDistrict" class="form-control" placeholder="District *" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                                </div>
+                                <div class="col-4">
+                                    <input type="text" id="modalAddrState" class="form-control" placeholder="State *" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light); font-size: 13px;">
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <div id="modalAddrMap" style="height: 200px; border-radius: 10px; border: 1px solid var(--border-light); background: #f0f0f0;"></div>
+                                <div class="d-flex gap-2 mt-1">
+                                    <input type="text" id="modalAddrLat" class="form-control" placeholder="Latitude" readonly style="border-radius: 8px; font-size: 11px; background: #f9f9f9;">
+                                    <input type="text" id="modalAddrLng" class="form-control" placeholder="Longitude" readonly style="border-radius: 8px; font-size: 11px; background: #f9f9f9;">
+                                    <button type="button" id="modalUseLocationBtn" class="btn btn-sm btn-outline-secondary flex-shrink-0" style="border-radius: 8px; font-size: 11px; white-space: nowrap;">📍 Use My Location</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <button type="button" id="toggleNewAddressBtn" class="btn btn-sm btn-outline-forest d-none" style="font-size: 11px;">+ Add another address</button>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold small text-secondary">Preferred Date</label>
+                            <input type="date" id="modalDate" class="form-control" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold small text-secondary">Preferred Time</label>
+                            <select id="modalTime" class="form-select" style="border-radius: 10px; background: var(--color-sage-light); border: 1px solid var(--border-light);" required>
+                                <option value="">Select time slot</option>
+                                <option value="12:00 AM">12:00 AM</option>
+                                <option value="01:00 AM">1:00 AM</option>
+                                <option value="02:00 AM">2:00 AM</option>
+                                <option value="03:00 AM">3:00 AM</option>
+                                <option value="04:00 AM">4:00 AM</option>
+                                <option value="05:00 AM">5:00 AM</option>
+                                <option value="06:00 AM">6:00 AM</option>
+                                <option value="07:00 AM">7:00 AM</option>
+                                <option value="08:00 AM">8:00 AM</option>
+                                <option value="09:00 AM">9:00 AM</option>
+                                <option value="10:00 AM">10:00 AM</option>
+                                <option value="11:00 AM">11:00 AM</option>
+                                <option value="12:00 PM">12:00 PM</option>
+                                <option value="01:00 PM">1:00 PM</option>
+                                <option value="02:00 PM">2:00 PM</option>
+                                <option value="03:00 PM">3:00 PM</option>
+                                <option value="04:00 PM">4:00 PM</option>
+                                <option value="05:00 PM">5:00 PM</option>
+                                <option value="06:00 PM">6:00 PM</option>
+                                <option value="07:00 PM">7:00 PM</option>
+                                <option value="08:00 PM">8:00 PM</option>
+                                <option value="09:00 PM">9:00 PM</option>
+                                <option value="10:00 PM">10:00 PM</option>
+                                <option value="11:00 PM">11:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label class="form-label fw-semibold small text-secondary">Attachments (Images / Videos)</label>
+                        <div class="d-flex gap-2 mb-2">
+                            <button type="button" id="cameraBtn" class="btn btn-sm btn-outline-forest" style="font-size: 12px; border-radius: 10px;">📷 Camera</button>
+                            <button type="button" id="uploadBtn" class="btn btn-sm btn-outline-forest" style="font-size: 12px; border-radius: 10px;">📁 Upload</button>
+                        </div>
+                        <input type="file" id="cameraInput" accept="image/*,video/*" capture="environment" style="display:none;">
+                        <input type="file" id="fileInput" accept="image/*,video/*" multiple style="display:none;">
+                        <div id="attachmentPreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+
+                    <div id="bookingError" class="alert py-2 small d-none mt-3" style="border-radius: 8px; background-color: #F5EDD6; border-color: #E3DDC0; color: var(--color-forest);"></div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                <button type="button" class="btn btn-outline-forest px-4 py-2 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="confirmBooking" class="btn btn-forest px-4 py-2 fw-bold">Confirm Booking</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Parallax hero background
+    const heroBg = document.querySelector('.hero-bg');
+    if (heroBg) {
+        window.addEventListener('scroll', function() {
+            const scrollY = window.scrollY;
+            const hero = heroBg.parentElement;
+            const heroTop = hero.offsetTop;
+            const heroBottom = heroTop + hero.offsetHeight;
+            if (scrollY < heroBottom) {
+                heroBg.style.transform = 'translate3d(0,' + (scrollY * 0.3) + 'px,0)';
+            }
+        });
+    }
+    const modal = document.getElementById('bookingModal');
+    const bsModal = new bootstrap.Modal(modal);
+    const categoryInput = document.getElementById('modalCategory');
+    const titleInput = document.getElementById('modalTitle');
+    const descInput = document.getElementById('modalDescription');
+    const dateInput = document.getElementById('modalDate');
+    const timeInput = document.getElementById('modalTime');
+    const errorDiv = document.getElementById('bookingError');
+    const confirmBtn = document.getElementById('confirmBooking');
+
+    const savedAddrSelect = document.getElementById('savedAddressSelect');
+    const savedAddrContainer = document.getElementById('savedAddressesContainer');
+    const newAddrFields = document.getElementById('newAddressFields');
+    const toggleNewAddrBtn = document.getElementById('toggleNewAddressBtn');
+    const addrLine1 = document.getElementById('modalAddrLine1');
+    const addrPincode = document.getElementById('modalAddrPincode');
+    const addrArea = document.getElementById('modalAddrArea');
+    const addrCity = document.getElementById('modalAddrCity');
+    const addrDistrict = document.getElementById('modalAddrDistrict');
+    const addrState = document.getElementById('modalAddrState');
+    const addrLat = document.getElementById('modalAddrLat');
+    const addrLng = document.getElementById('modalAddrLng');
+    const cameraInput = document.getElementById('cameraInput');
+    const fileInput = document.getElementById('fileInput');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const attachmentPreview = document.getElementById('attachmentPreview');
+    let attachmentFiles = [];
+
+    let savedAddresses = [];
+    let selectedAddressId = null;
+    let map = null;
+    let mapMarker = null;
+
+    function addFileToQueue(file) {
+        const MAX_TOTAL = 10 * 1024 * 1024;
+        const currentTotal = attachmentFiles.reduce((s, f) => s + f.size, 0);
+        if (currentTotal + file.size > MAX_TOTAL) {
+            showError('Total attachment size must be under 10 MB. Current: ' + ((currentTotal + file.size) / 1024 / 1024).toFixed(1) + ' MB');
+            return;
+        }
+        errorDiv.classList.add('d-none');
+        attachmentFiles.push(file);
+        renderAttachmentPreview();
+    }
+
+    function renderAttachmentPreview() {
+        attachmentPreview.innerHTML = '';
+        attachmentFiles.forEach((file, idx) => {
+            const isVideo = file.type.startsWith('video/');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'position-relative';
+            wrapper.style.cssText = 'width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--border-light);';
+            if (isVideo) {
+                const vid = document.createElement('video');
+                vid.src = URL.createObjectURL(file);
+                vid.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+                vid.muted = true;
+                vid.preload = 'auto';
+                wrapper.appendChild(vid);
+            } else {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+                wrapper.appendChild(img);
+            }
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.innerHTML = '&times;';
+            removeBtn.className = 'btn-close';
+            removeBtn.style.cssText = 'position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.5);border-radius:50%;width:16px;height:16px;font-size:8px;line-height:16px;text-align:center;padding:0;color:#fff;border:none;';
+            removeBtn.addEventListener('click', function() {
+                attachmentFiles.splice(idx, 1);
+                renderAttachmentPreview();
+            });
+            wrapper.appendChild(removeBtn);
+            attachmentPreview.appendChild(wrapper);
+        });
+    }
+
+    cameraBtn.addEventListener('click', function() { cameraInput.click(); });
+    uploadBtn.addEventListener('click', function() { fileInput.click(); });
+
+    cameraInput.addEventListener('change', function() {
+        if (this.files.length > 0) addFileToQueue(this.files[0]);
+        this.value = '';
+    });
+    fileInput.addEventListener('change', function() {
+        for (const f of this.files) addFileToQueue(f);
+        this.value = '';
+    });
+
+    const examples = {
+        'Plumbing': 'e.g. Leaking pipe under kitchen sink, clogged toilet',
+        'Painting': 'e.g. Living room wall painting, ceiling touch-up',
+        'Carpenter': 'e.g. Custom wardrobe installation, door repair',
+        'Electrician': 'e.g. Switchboard repair, fan installation, wiring issue',
+        'Electronics repair': 'e.g. TV not turning on, laptop screen replacement',
+        'A/C Technician': 'e.g. AC not cooling, gas refill, service',
+        '2 wheeler mechanic': 'e.g. Scooter brake pad replacement, engine service',
+        '4 wheeler Mechanic': 'e.g. Car oil change, brake repair, denting',
+        'House cleaning': 'e.g. Deep home cleaning, sofa shampooing',
+        'Car wash': 'e.g. Premium car wash, interior cleaning, polishing',
+        'Packers & Movers': 'e.g. Home relocation, office shifting',
+        'Driver with or without Car': 'e.g. Daily commute driver, trip driver',
+        'Photographer': 'e.g. Wedding photography, event coverage',
+        'Maid': 'e.g. Daily housekeeping, weekly cleaning',
+        'Baby sitter': 'e.g. Evening baby care, full-day sitting',
+        'Home Nurse': 'e.g. Elderly care, post-surgery nursing',
+        'Gardner': 'e.g. Garden maintenance, lawn mowing, pruning',
+        'Masonry work': 'e.g. Wall construction, plastering, flooring',
+        'Septic tank Cleaning': 'e.g. Tank cleaning, drain unclogging',
+        'Tile and Granite works': 'e.g. Kitchen countertop, bathroom tiling',
+        'Welding works': 'e.g. Gate repair, railing fabrication',
+        'Puncture services': 'e.g. Tire puncture repair, tube replacement'
+    };
+
+    function resetBookingForm() {
+        categoryInput.value = '';
+        titleInput.value = '';
+        descInput.value = '';
+        dateInput.value = '';
+        timeInput.value = '';
+        errorDiv.classList.add('d-none');
+        addrLine1.value = '';
+        document.getElementById('modalAddrLine2').value = '';
+        addrPincode.value = '';
+        addrArea.value = '';
+        addrCity.value = '';
+        addrDistrict.value = '';
+        addrState.value = '';
+        addrLat.value = '';
+        addrLng.value = '';
+        selectedAddressId = null;
+        savedAddrSelect.value = '';
+        savedAddrContainer.classList.add('d-none');
+        toggleNewAddrBtn.classList.add('d-none');
+        newAddrFields.style.display = '';
+        attachmentFiles = [];
+        attachmentPreview.innerHTML = '';
+    }
+
+    function loadSavedAddresses() {
+        if (!IS_LOGGED_IN) return;
+        fetch('/api/user/addresses')
+            .then(res => res.json())
+            .then(addrs => {
+                savedAddresses = addrs || [];
+                savedAddrSelect.innerHTML = '<option value="">Select a saved address...</option>';
+                savedAddresses.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.id;
+                    opt.textContent = `${a.line1}, ${a.area}, ${a.city} - ${a.pincode}`;
+                    savedAddrSelect.appendChild(opt);
+                });
+                if (savedAddresses.length > 0) {
+                    savedAddrContainer.classList.remove('d-none');
+                    toggleNewAddrBtn.classList.remove('d-none');
+                    toggleNewAddrBtn.textContent = '+ Add another address';
+                    newAddrFields.style.display = 'none';
+                }
+            })
+            .catch(() => {});
+    }
+
+    savedAddrSelect.addEventListener('change', function() {
+        const id = parseInt(this.value);
+        if (id) {
+            const addr = savedAddresses.find(a => a.id === id);
+            if (addr) {
+                selectedAddressId = id;
+                newAddrFields.style.display = 'none';
+                return;
+            }
+        }
+        selectedAddressId = null;
+        newAddrFields.style.display = savedAddresses.length > 0 ? 'none' : '';
+    });
+
+    toggleNewAddrBtn.addEventListener('click', function() {
+        newAddrFields.style.display = '';
+        savedAddrSelect.value = '';
+        selectedAddressId = null;
+        toggleNewAddrBtn.classList.add('d-none');
+    });
+
+    function geocodeAndCenter(pincode) {
+        fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + pincode + '+India&limit=1')
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lng = parseFloat(data[0].lon);
+                    if (map) {
+                        map.setView([lat, lng], 15);
+                        if (mapMarker) mapMarker.setLatLng([lat, lng]);
+                        else mapMarker = L.marker([lat, lng]).addTo(map);
+                        addrLat.value = lat.toFixed(6);
+                        addrLng.value = lng.toFixed(6);
+                    }
+                }
+            })
+            .catch(() => {});
+    }
+
+    // Pincode autocomplete for modal address
+    let pincodeTimer = null;
+    addrPincode.addEventListener('input', function() {
+        clearTimeout(pincodeTimer);
+        const val = this.value.replace(/\D/g, '').slice(0, 6);
+        this.value = val;
+        if (val.length === 6) {
+            fetch('/api/pincode/' + val)
+                .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+                .then(loc => {
+                    addrArea.value = loc.area;
+                    addrCity.value = loc.city;
+                    addrDistrict.value = loc.district;
+                    addrState.value = loc.state;
+                    geocodeAndCenter(val);
+                })
+                .catch(() => {});
+        }
+    });
+
+    document.getElementById('modalUseLocationBtn').addEventListener('click', function() {
+        if (!navigator.geolocation) { return; }
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                if (map) {
+                    map.setView([lat, lng], 15);
+                    if (mapMarker) mapMarker.setLatLng([lat, lng]);
+                    else mapMarker = L.marker([lat, lng]).addTo(map);
+                    addrLat.value = lat.toFixed(6);
+                    addrLng.value = lng.toFixed(6);
+                }
+            },
+            function() {}
+        );
+    });
+
+    // Load saved addresses when modal opens
+    modal.addEventListener('show.bs.modal', function() {
+        loadSavedAddresses();
+        // Init map
+        setTimeout(() => {
+            const mapEl = document.getElementById('modalAddrMap');
+            if (mapEl && !map) {
+                map = L.map(mapEl).setView([20.5937, 78.9629], 5);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                }).addTo(map);
+                map.on('click', function(e) {
+                    if (mapMarker) mapMarker.setLatLng(e.latlng);
+                    else mapMarker = L.marker(e.latlng).addTo(map);
+                    addrLat.value = e.latlng.lat.toFixed(6);
+                    addrLng.value = e.latlng.lng.toFixed(6);
+                });
+            }
+            if (map) map.invalidateSize();
+        }, 300);
+    });
+
+    document.querySelectorAll('.suggest-service-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (!IS_LOGGED_IN) { bsLoginPrompt.show(); return; }
+            resetBookingForm();
+            categoryInput.readOnly = false;
+            categoryInput.placeholder = 'Type your service...';
+            titleInput.placeholder = 'e.g. Describe what service you need';
+            bsModal.show();
+        });
+    });
+
+    document.querySelectorAll('.book-service-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (!IS_LOGGED_IN) { bsLoginPrompt.show(); return; }
+            const service = this.dataset.service;
+            resetBookingForm();
+            categoryInput.value = service;
+            titleInput.placeholder = examples[service] || 'e.g. Describe your issue briefly';
+            bsModal.show();
+        });
+    });
+    document.querySelectorAll('.service-card').forEach(card => {
+        card.addEventListener('click', function() {
+            if (!IS_LOGGED_IN) { bsLoginPrompt.show(); return; }
+            const service = this.dataset.service;
+            resetBookingForm();
+            categoryInput.value = service;
+            titleInput.placeholder = examples[service] || 'e.g. Describe your issue briefly';
+            bsModal.show();
+        });
+    });
+
+    confirmBtn.addEventListener('click', function() {
+        const category = categoryInput.value;
+        const title = titleInput.value.trim();
+        const description = descInput.value.trim();
+        const date = dateInput.value;
+        const timeInputVal = timeInput.value;
+
+        if (!title) {
+            showError('Please enter a brief title for your request.');
+            return;
+        }
+        if (!date) {
+            showError('Please select a preferred date.');
+            return;
+        }
+        if (!timeInputVal) {
+            showError('Please select a preferred time.');
+            return;
+        }
+
+        const payload = {
+            category: category,
+            title: description ? `${title} - ${description}` : title,
+            date: date,
+            time: timeInputVal
+        };
+
+        if (selectedAddressId) {
+            payload.address_id = selectedAddressId;
+        } else {
+            const line1 = addrLine1.value.trim();
+            if (!line1) {
+                showError('Please enter your address or select a saved one.');
+                return;
+            }
+            payload.line1 = line1;
+            payload.line2 = document.getElementById('modalAddrLine2').value.trim();
+            payload.pincode = addrPincode.value.trim();
+            payload.area = addrArea.value.trim();
+            payload.city = addrCity.value.trim();
+            payload.district = addrDistrict.value.trim();
+            payload.state = addrState.value.trim();
+            payload.latitude = addrLat.value ? parseFloat(addrLat.value) : null;
+            payload.longitude = addrLng.value ? parseFloat(addrLng.value) : null;
+            payload.save_address = true;
+        }
+
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Booking...';
+
+        fetch('/api/requests', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => {
+            if (!res.ok) return res.json().then(err => { throw new Error(err.detail || 'Booking failed'); });
+            return res.json();
+        })
+        .then(async function(data) {
+            if (attachmentFiles.length > 0) {
+                confirmBtn.textContent = 'Uploading attachments (0/' + attachmentFiles.length + ')...';
+                for (let i = 0; i < attachmentFiles.length; i++) {
+                    const fd = new FormData();
+                    fd.append('files', attachmentFiles[i]);
+                    await fetch('/api/requests/' + data.id + '/attachments', {
+                        method: 'POST',
+                        body: fd
+                    });
+                    confirmBtn.textContent = 'Uploading attachments (' + (i + 1) + '/' + attachmentFiles.length + ')...';
+                }
+            }
+            return data;
+        })
+        .then(data => {
+            bsModal.hide();
+            location.reload();
+        })
+        .catch(err => {
+            showError(err.message);
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Confirm Booking';
+        });
+    });
+
+    function showError(msg) {
+        errorDiv.textContent = msg;
+        errorDiv.classList.remove('d-none');
+    }
+
+    modal.addEventListener('hidden.bs.modal', function() {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Confirm Booking';
+        categoryInput.readOnly = true;
+        resetBookingForm();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const bookService = params.get('book');
+    if (bookService) {
+        if (!IS_LOGGED_IN) { bsLoginPrompt.show(); }
+        else {
+            resetBookingForm();
+            categoryInput.value = bookService;
+            titleInput.placeholder = 'e.g. Describe your issue';
+            bsModal.show();
+        }
+        window.history.replaceState({}, '', '/');
+    }
+});
+</script>
+{% endblock %}
